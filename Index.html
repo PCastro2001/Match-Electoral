@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match Electoral 2025: Kast vs Jara</title>
+    <style>
+        :root {
+            --primary: #0056b3; /* Azul neutro */
+            --accent: #ffcc00;
+            --bg: #f4f4f9;
+            --card-bg: #ffffff;
+            --text: #333;
+            --kast-color: #1a4d8c; /* Republicano */
+            --jara-color: #d91a2a; /* PC/Oficialismo */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 1.8rem; }
+        p.subtitle { margin: 5px 0 0; opacity: 0.9; }
+
+        .container {
+            max-width: 600px;
+            width: 90%;
+            margin: 40px auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .question-counter {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background-color: #f0f7ff;
+            transform: translateY(-2px);
+        }
+
+        .option-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Resultados */
+        #result-screen {
+            display: none;
+        }
+
+        .winner-card {
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .winner-kast { background-color: var(--kast-color); }
+        .winner-jara { background-color: var(--jara-color); }
+        .winner-tie { background-color: #555; }
+
+        .match-percent {
+            font-size: 3rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .candidate-name {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .btn-restart {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background-color: var(--text);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🗳️ Match Presidencial 2025</h1>
+    <p class="subtitle">Descubre tu afinidad política en 20 preguntas</p>
+</header>
+
+<div class="container" id="quiz-screen">
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress"></div>
+    </div>
+    <div class="question-counter" id="counter">Pregunta 1 de 20</div>
+    <div class="question-text" id="question">Cargando pregunta...</div>
+    
+    <div class="options-grid" id="options">
+        </div>
+</div>
+
+<div class="container" id="result-screen">
+    <h2>Tu Resultado</h2>
+    <p>Según tus respuestas, tu afinidad política es:</p>
+    
+    <div id="winner-display" class="winner-card">
+        </div>
+
+    <div style="text-align: left; margin-top: 20px;">
+        <p><strong>Detalle:</strong></p>
+        <p>🔵 J.A. Kast: <span id="score-kast">0</span>%</p>
+        <p>🔴 J. Jara: <span id="score-jara">0</span>%</p>
+    </div>
+
+    <button class="btn-restart" onclick="location.reload()">Hacer el Match de nuevo</button>
+</div>
+
+<script>
+    // BASE DE DATOS DE PREGUNTAS (Extraídas de los programas 2025)
+    // Peso: Kast (K), Jara (J), Neutro (N)
+    const questions = [
+        {
+            text: "¿Qué medida prefiere para controlar la migración irregular en la frontera norte?",
+            options: [
+                { text: "Construir zanjas, 'Escudo Fronterizo' físico y militarizar la zona.", type: "K" },
+                { text: "Reforzar control tecnológico y policial, regularizando casos humanitarios.", type: "J" },
+                { text: "Mantener la vigilancia actual sin cierres físicos extremos.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué hacer con el sistema de pensiones?",
+            options: [
+                { text: "Sistema Mixto: mantener AFPs pero crear un pilar solidario fuerte.", type: "J" },
+                { text: "Capitalización individual total: 'Con mi plata no', libertad de elección.", type: "K" },
+                { text: "Eliminar las AFPs y pasar a un sistema de reparto 100% estatal.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Cuál es su postura frente a los 'Narcofunerales'?",
+            options: [
+                { text: "Plan Implacable: Prohibirlos, clausurarlos y arrestar a los asistentes.", type: "K" },
+                { text: "Regularlos estrictamente con protocolos policiales para evitar desmanes.", type: "J" },
+                { text: "No intervenir para evitar escalar la violencia en los barrios.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué propone para mejorar los sueldos en Chile?",
+            options: [
+                { text: "El mercado debe regularlo; bajar impuestos a empresas para que contraten más.", type: "K" },
+                { text: "Fijar un 'Ingreso Vital' de $750.000 asegurado gradualmente.", type: "J" },
+                { text: "Aumentar el sueldo mínimo solo según el IPC (inflación).", type: "N" }
+            ]
+        },
+        {
+            text: "¿Cómo debe ser la admisión a los colegios y liceos?",
+            options: [
+                { text: "Fin a la tómbola: Volver a la selección por mérito académico y notas.", type: "K" },
+                { text: "Sistema aleatorio e inclusivo para evitar discriminación (SAE).", type: "J" },
+                { text: "Sistema mixto: 50% por notas y 50% por sorteo.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué rol debe tener el Estado en la economía (ej: Litio)?",
+            options: [
+                { text: "Estado Empresario: Crear la Empresa Nacional del Litio.", type: "J" },
+                { text: "Estado Subsidiario: Dejar que los privados inviertan y el Estado solo regule.", type: "K" },
+                { text: "Alianzas público-privadas sin crear nuevas empresas estatales.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué opina sobre el pago de Contribuciones (impuesto territorial)?",
+            options: [
+                { text: "Eliminarlas totalmente para la vivienda principal de los adultos mayores.", type: "K" },
+                { text: "Mantenerlas, son vitales para el Fondo Común Municipal (zonas pobres).", type: "J" },
+                { text: "Rebajarlas solo a casos de extrema vulnerabilidad.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Cómo enfrentar la delincuencia en las calles?",
+            options: [
+                { text: "Mano dura: Estado de Emergencia y facultades ampliadas a policías para disparar.", type: "K" },
+                { text: "Reforma a Carabineros, control de armas y enfoque en prevención social.", type: "J" },
+                { text: "Aumentar guardias municipales y cámaras de seguridad.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Cuál es su postura sobre el Aborto?",
+            options: [
+                { text: "Avanzar hacia el Aborto Libre, seguro y gratuito como derecho.", type: "J" },
+                { text: "Derogar la ley actual o restringirla al máximo; defensa de la vida desde la concepción.", type: "K" },
+                { text: "Mantener solo las 3 causales actuales (peligro vida, inviabilidad, violación).", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué hacer con el impuesto a los 'Súper Ricos' y el Secreto Bancario?",
+            options: [
+                { text: "Fin al secreto bancario y mayores impuestos a grandes patrimonios.", type: "J" },
+                { text: "No subir impuestos para no espantar la inversión; reducir el gasto público.", type: "K" },
+                { text: "Mantener la carga tributaria actual sin cambios.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué propone en Salud (Isapres vs Fonasa)?",
+            options: [
+                { text: "Plan Universal de Salud (Fonasa) para todos, Isapres como seguro complementario.", type: "J" },
+                { text: "Libertad de elegir: Salvar a las Isapres y permitir que coticen donde quieran.", type: "K" },
+                { text: "Sistema actual, pero obligando a Isapres a devolver cobros excesivos.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Cómo solucionar el conflicto en la Araucanía?",
+            options: [
+                { text: "Diálogo político, restitución de tierras y reconocimiento de pueblos.", type: "J" },
+                { text: "Militarización efectiva, Estado de Sitio y persecución penal dura.", type: "K" },
+                { text: "Mantener el Estado de Excepción acotado en rutas principales.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Qué hacer con el comercio ambulante ilegal?",
+            options: [
+                { text: "Plan 'Barrido Total': Desalojo inmediato y tolerancia cero.", type: "K" },
+                { text: "Regularización, permisos y formalización del empleo callejero.", type: "J" },
+                { text: "Permitir solo en ciertas zonas horarias.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Postura sobre el Ministerio de la Mujer?",
+            options: [
+                { text: "Fortalecerlo y transversalizar el enfoque de género en todo el Estado.", type: "J" },
+                { text: "Fusionarlo o eliminarlo para reducir burocracia ('Grasa del Estado').", type: "K" },
+                { text: "Mantenerlo tal cual está.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Jornada Laboral y Trabajo?",
+            options: [
+                { text: "Respetar las 40 horas rígidas y fortalecer sindicatos.", type: "J" },
+                { text: "Flexibilidad total: Trabajo por horas y libertad de pacto individual.", type: "K" },
+                { text: "Mantener las 44-45 horas antiguas.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Vivienda: Propiedad o Arriendo?",
+            options: [
+                { text: "Plan 'Tu Casa': Foco total en el sueño de la casa propia y subsidios directos.", type: "K" },
+                { text: "Foco en 'Arriendo a Precio Justo' y banca pública de viviendas.", type: "J" },
+                { text: "Fomentar la autoconstrucción regulada.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Relación con organismos internacionales (ONU, Agenda 2030)?",
+            options: [
+                { text: "Revisar permanencia, rechazar intervencionismo globalista (Agenda 2030).", type: "K" },
+                { text: "Cooperación activa, respeto a DDHH y tratados internacionales.", type: "J" },
+                { text: "Participar solo en temas comerciales.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Indultos a presos del estallido social?",
+            options: [
+                { text: "Cerrar el capítulo por la paz social (no revocarlos).", type: "J" },
+                { text: "Revocarlos inmediatamente y que vuelvan a la cárcel.", type: "K" },
+                { text: "Revisar caso a caso judicialmente.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Medio Ambiente y cambio climático?",
+            options: [
+                { text: "Transición ecológica justa, cierre de termoeléctricas acelerado.", type: "J" },
+                { text: "Priorizar inversión económica; dudas sobre alarmismo climático.", type: "K" },
+                { text: "Equilibrio sin cerrar industrias abruptamente.", type: "N" }
+            ]
+        },
+        {
+            text: "¿Corrupción y Estado?",
+            options: [
+                { text: "Auditoría Total: Despedir operadores políticos y achicar el Estado.", type: "K" },
+                { text: "Modernización del Estado, más fiscalización, pero Estado fuerte.", type: "J" },
+                { text: "Crear una comisión ética permanente.", type: "N" }
+            ]
+        }
+    ];
+
+    let currentQuestion = 0;
+    let scores = { K: 0, J: 0, N: 0 };
+
+    function loadQuestion() {
+        if (currentQuestion >= questions.length) {
+            showResult();
+            return;
+        }
+
+        const q = questions[currentQuestion];
+        document.getElementById('counter').innerText = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+        document.getElementById('question').innerText = q.text;
+        
+        // Actualizar barra de progreso
+        const progressPct = ((currentQuestion) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${progressPct}%`;
+
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+
+        // Mezclar opciones para que no siempre salga Kast o Jara primero
+        let shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+
+        shuffledOptions.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => selectOption(opt.type);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function selectOption(type) {
+        scores[type]++;
+        currentQuestion++;
+        loadQuestion();
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        const totalValid = scores.K + scores.J; // Ignoramos neutros para el % relativo
+        // Evitar división por cero si todo es neutro
+        let kPercent = 0;
+        let jPercent = 0;
+
+        if (totalValid > 0) {
+            kPercent = Math.round((scores.K / totalValid) * 100);
+            jPercent = 100 - kPercent;
+        }
+
+        const winnerDiv = document.getElementById('winner-display');
+        let html = '';
+
+        if (scores.K > scores.J) {
+            winnerDiv.className = 'winner-card winner-kast';
+            html = `<span class="candidate-name">Tu candidato ideal es</span>
+                    <span class="match-percent">JOSÉ ANTONIO KAST</span>
+                    <p>Coincides mayoritariamente con las propuestas del Partido Republicano.</p>`;
+        } else if (scores.J > scores.K) {
+            winnerDiv.className = 'winner-card winner-jara';
+            html = `<span class="candidate-name">Tu candidata ideal es</span>
+                    <span class="match-percent">JEANNETTE JARA</span>
+                    <p>Coincides mayoritariamente con las propuestas del oficialismo/izquierda.</p>`;
+        } else {
+            winnerDiv.className = 'winner-card winner-tie';
+            html = `<span class="candidate-name">Resultado Mixto</span>
+                    <span class="match-percent">EMPATE TÉCNICO</span>
+                    <p>Tienes posturas compartidas de ambos sectores.</p>`;
+        }
+
+        winnerDiv.innerHTML = html;
+        document.getElementById('score-kast').innerText = kPercent;
+        document.getElementById('score-jara').innerText = jPercent;
+    }
+
+    // Iniciar
+    loadQuestion();
+</script>
+
+</body>
+</html>
